@@ -1131,8 +1131,8 @@ ${customQ ? `\nسؤال/توجيه إضافي من الطبيب: ${customQ}` : '
 أضف في النهاية ملاحظة قصيرة بأن القرار النهائي يعود للطبيب المباشر.`;
 
             try {
-                const apiKey = ""; // Canvas runtime supplies the key automatically
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flashgenerateContent?key=${apiKey}`;
+                const apiKey = (sessionStorage.getItem("moa_gemini_api_key") || "").trim();
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
                 const payload = {
                     contents: [{ parts: [{ text: patientContext }] }],
