@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOA - AUST | منصة الذكاء الاصطناعي الطبية والصيدلانية</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo & Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Marked.js for Markdown Rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f0f7ff',
+                            100: '#e0efff',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                            800: '#0c4a6e',
+                            900: '#082f49',
+                        },
+                        tealmed: {
+                            50: '#f0fdfa',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Markdown styling for AI Responses */
+        .prose-ar h1, .prose-ar h2, .prose-ar h3 {
+            font-weight: 700;
+            color: #0c4a6e;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .prose-ar h2 { font-size: 1.15rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.25rem; }
+        .prose-ar h3 { font-size: 1.05rem; color: #0f766e; }
+        .prose-ar p { margin-bottom: 0.75rem; line-height: 1.7; }
+        .prose-ar ul, .prose-ar ol {
+            padding-right: 1.5rem;
+            margin-bottom: 0.75rem;
+            list-style-type: disc;
+        }
+        .prose-ar li { margin-bottom: 0.35rem; line-height: 1.6; }
+        .prose-ar strong { color: #0f172a; font-weight: 700; }
+        .prose-ar table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+        .prose-ar th, .prose-ar td {
+            border: 1px solid #cbd5e1;
+            padding: 0.5rem;
+            text-align: right;
+        }
+        .prose-ar th { background-color: #f0f7ff; color: #0c4a6e; }
+        .loader-pulse {
+            animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .4; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+
+    <!-- Toast / Notification Container -->
+    <div id="toast-container" class="fixed top-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal (No native confirm/alert) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">تأكيد الإجراء</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6 leading-relaxed"></p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition">إلغاء</button>
+                <button id="confirm-ok" class="px-4 py-2 rounded-xl bg-red-600 text-white hover:bg-red-700 text-sm font-semibold transition shadow-sm">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== AUTH SCREEN ==================== -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-medical-50 via-white to-tealmed-50">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+            <!-- Header Brand -->
+            <div class="bg-gradient-to-r from-medical-800 to-tealmed-700 p-8 text-center text-white relative">
+                <div class="w-16 h-16 bg-white/15 backdrop-blur-md rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/25 shadow-inner">
+                    <i class="fa-solid fa-staff-snake text-3xl text-white"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-wide">MOA - AUST</h1>
+                <p class="text-medical-100 text-xs mt-1">منصة الذكاء الاصطناعي الطبية والصيدلانية المتكاملة</p>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-slate-100">
+                <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-3.5 text-sm font-bold text-medical-700 border-b-2 border-medical-600 bg-medical-50/40 transition">تسجيل الدخول</button>
+                <button id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-3.5 text-sm font-semibold text-slate-500 hover:text-slate-700 transition">إنشاء حساب طبيب</button>
+            </div>
+
+            <!-- Form Body -->
+            <div class="p-6 sm:p-8">
+                <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">البريد الإلكتروني</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-envelope absolute right-3.5 top-3.5 text-slate-400 text-sm"></i>
+                            <input type="email" id="auth-email" required placeholder="doctor@aust.edu" class="w-full pr-10 pl-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 focus:ring-2 focus:ring-medical-100 outline-none text-sm transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute right-3.5 top-3.5 text-slate-400 text-sm"></i>
+                            <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" class="w-full pr-10 pl-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 focus:ring-2 focus:ring-medical-100 outline-none text-sm transition">
+                        </div>
+                    </div>
+
+                    <div id="auth-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-xl p-3 font-medium"></div>
+
+                    <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-medical-600 to-tealmed-600 hover:from-medical-700 hover:to-tealmed-700 text-white font-bold text-sm shadow-md shadow-medical-500/20 transition flex items-center justify-center gap-2">
+                        <span>دخول إلى المنصة</span>
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-slate-100 text-center">
+                    <button onclick="loginAnonymouslyDemo()" class="text-xs font-semibold text-tealmed-700 hover:text-tealmed-800 hover:underline transition">
+                        <i class="fa-solid fa-user-shield ml-1"></i>
+                        دخول سريع كزائر (تجريبي)
+                    </button>
+                    <p class="text-[11px] text-slate-400 mt-3 leading-relaxed">
+                        تنبيه طبي: هذه الأداة مساعدة لدعم القرار السريري والأكاديمي ولا تغني عن التقييم الطبي المباشر.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP ==================== -->
+    <div id="app-screen" class="hidden min-h-screen flex flex-col md:flex-row">
+        
+        <!-- Mobile Header -->
+        <header class="md:hidden bg-medical-800 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 bg-white/15 rounded-xl flex items-center justify-center">
+                    <i class="fa-solid fa-staff-snake text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-sm leading-tight">MOA - AUST</h1>
+                    <p class="text-[10px] text-medical-100">مساعد طبي وصيدلاني ذكي</p>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+        </header>
+
+        <!-- Sidebar Overlay (Mobile) -->
+        <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed md:sticky top-0 right-0 h-screen w-72 bg-white border-l border-slate-200 z-40 transform translate-x-full md:translate-x-0 transition-transform duration-300 flex flex-col shadow-xl md:shadow-none">
+            <!-- Brand Logo -->
+            <div class="p-5 border-b border-slate-100 bg-gradient-to-l from-medical-50 to-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-medical-600 to-tealmed-600 text-white flex items-center justify-center shadow-md shadow-medical-500/20">
+                        <i class="fa-solid fa-staff-snake text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-medical-900 text-base tracking-wide">MOA - AUST</h1>
+                        <span class="text-[10px] font-bold text-tealmed-700 bg-tealmed-50 px-2 py-0.5 rounded-full border border-tealmed-200/50">Clinical AI v2.0</span>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Active Patient Mini Badge -->
+            <div id="sidebar-patient-badge" class="mx-3 mt-3 p-3 rounded-xl bg-medical-50 border border-medical-100 hidden">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] font-bold text-medical-600 uppercase">المريض النشط</span>
+                    <span id="badge-patient-age" class="text-[10px] bg-white px-1.5 py-0.5 rounded text-slate-600 font-semibold border border-medical-100"></span>
+                </div>
+                <p id="badge-patient-name" class="text-xs font-bold text-medical-900 truncate"></p>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+                <p class="px-3 pt-2 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">الإدارة والبيانات</p>
+                <button onclick="navigateTo('intake')" data-nav="intake" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-right transition bg-medical-50 text-medical-700">
+                    <i class="fa-solid fa-file-medical w-5 text-center text-sm"></i>
+                    <span>ملف المريض وإدخال البيانات</span>
+                </button>
+                <button onclick="navigateTo('archive')" data-nav="archive" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 text-right transition">
+                    <i class="fa-solid fa-folder-open w-5 text-center text-sm"></i>
+                    <span>سجل المرضى المؤرشف</span>
+                </button>
+
+                <p class="px-3 pt-4 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">الأقسام الذكية (AI Assistants)</p>
+                <button onclick="navigateTo('gp')" data-nav="gp" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 text-right transition">
+                    <i class="fa-solid fa-user-doctor w-5 text-center text-sm text-sky-600"></i>
+                    <span>1. مساعد الطبيب العام</span>
+                </button>
+                <button onclick="navigateTo('lab')" data-nav="lab" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 text-right transition">
+                    <i class="fa-solid fa-vials w-5 text-center text-sm text-indigo-600"></i>
+                    <span>2. مساعد نتائج المخبر</span>
+                </button>
+                <button onclick="navigateTo('interactions')" data-nav="interactions" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 text-right transition">
+                    <i class="fa-solid fa-pills w-5 text-center text-sm text-rose-600"></i>
+                    <span>3. التداخلات الدوائية</span>
+                </button>
+                <button onclick="navigateTo('calculator')" data-nav="calculator" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 text-right transition">
+                    <i class="fa-solid fa-calculator w-5 text-center text-sm text-amber-600"></i>
+                    <span>4. الآلة الحاسبة الطبية</span>
+                </button>
+                <button onclick="navigateTo('guidelines')" data-nav="guidelines" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 text-right transition">
+                    <i class="fa-solid fa-book-medical w-5 text-center text-sm text-emerald-600"></i>
+                    <span>5. الإرشادات السريرية</span>
+                </button>
+                <button onclick="navigateTo('chronic')" data-nav="chronic" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 text-right transition">
+                    <i class="fa-solid fa-heart-pulse w-5 text-center text-sm text-pink-600"></i>
+                    <span>6. إدارة الأمراض المزمنة</span>
+                </button>
+                <button onclick="navigateTo('glucose')" data-nav="glucose" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 text-right transition">
+                    <i class="fa-solid fa-droplet w-5 text-center text-sm text-red-500"></i>
+                    <span>7. التحكم في سكر الدم</span>
+                </button>
+                <button onclick="navigateTo('chemistry')" data-nav="chemistry" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 text-right transition">
+                    <i class="fa-solid fa-flask-vial w-5 text-center text-sm text-teal-600"></i>
+                    <span>8. التنبؤ بالزمر الفعالة</span>
+                </button>
+            </nav>
+
+            <!-- User Footer -->
+            <div class="p-3 border-t border-slate-100 bg-slate-50">
+                <div class="flex items-center justify-between gap-2 px-2 py-1.5">
+                    <div class="min-w-0">
+                        <p id="user-display-email" class="text-xs font-bold text-slate-700 truncate">doctor@aust.edu</p>
+                        <p class="text-[10px] text-tealmed-600 font-semibold flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-tealmed-500 inline-block"></span>
+                            متصل بقاعدة البيانات
+                        </p>
+                    </div>
+                    <button onclick="handleLogout()" title="تسجيل الخروج" class="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col min-w-0">
+            <!-- Top Disclaimer Banner -->
+            <div class="bg-amber-50 border-b border-amber-200/70 px-4 py-2 text-center text-[11px] sm:text-xs text-amber-800 font-medium flex items-center justify-center gap-2">
+                <i class="fa-solid fa-circle-info text-amber-600"></i>
+                <span>تنبيه طبي: منصة <strong>MOA - AUST</strong> أداة مساعدة لدعم القرار السريري والأبحاث بالاعتماد على Medsafe AI والمراجع العالمية (WHO, UpToDate, PubMed, FDA)، ولا تغني عن الفحص والتقييم الطبي المباشر.</span>
+            </div>
+
+            <!-- Dynamic Views Container -->
+            <div class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+
+                <!-- ==================== VIEW 1: PATIENT INTAKE FORM ==================== -->
+                <section id="view-intake" class="space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">ملف المريض وإدخال البيانات</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1">أدخل بيانات المريض ليتم حفظها وأرشفتها وتمريرها تلقائياً إلى جميع أقسام الذكاء الاصطناعي.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="clearPatientForm()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold transition shadow-sm">
+                                <i class="fa-solid fa-eraser ml-1"></i>
+                                مريض جديد / تفريغ
+                            </button>
+                            <button onclick="savePatientToArchive()" id="btn-save-patient" class="px-5 py-2 rounded-xl bg-tealmed-600 hover:bg-tealmed-700 text-white text-xs font-bold transition shadow-md shadow-tealmed-500/20 flex items-center gap-2">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span>حفظ وأرشفة الملف</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <form id="patient-form" class="space-y-6" onsubmit="event.preventDefault(); savePatientToArchive();">
+                        <!-- Required Info Card -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                            <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+                                <span class="w-8 h-8 rounded-lg bg-medical-100 text-medical-700 flex items-center justify-center"><i class="fa-solid fa-asterisk text-xs"></i></span>
+                                <h3 class="font-bold text-slate-800 text-base">البيانات الأساسية المطلوبة</h3>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                                <div class="md:col-span-6">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">الاسم الثلاثي <span class="text-red-500">*</span></label>
+                                    <input type="text" id="p-name" required placeholder="مثال: أحمد محمد علي" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 focus:ring-2 focus:ring-medical-100 outline-none text-sm transition">
+                                </div>
+                                <div class="md:col-span-3">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">العمر (سنوات) <span class="text-red-500">*</span></label>
+                                    <input type="number" id="p-age" required min="0" max="130" placeholder="مثال: 45" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 focus:ring-2 focus:ring-medical-100 outline-none text-sm transition">
+                                </div>
+                                <div class="md:col-span-3">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">الجنس <span class="text-red-500">*</span></label>
+                                    <select id="p-gender" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 focus:ring-2 focus:ring-medical-100 outline-none text-sm transition bg-white">
+                                        <option value="ذكر">ذكر</option>
+                                        <option value="أنثى">أنثى</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-6">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">التاريخ المرضي <span class="text-red-500">*</span></label>
+                                    <textarea id="p-history" required rows="3" placeholder="الأمراض المزمنة، العمليات الجراحية السابقة، الحساسية الدوائية، التاريخ العائلي..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 focus:ring-2 focus:ring-medical-100 outline-none text-sm transition"></textarea>
+                                </div>
+                                <div class="md:col-span-6">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">الأعراض والعلامات الحالية <span class="text-red-500">*</span></label>
+                                    <textarea id="p-symptoms" required rows="3" placeholder="الشكوى الرئيسية، مدة الأعراض، شدتها، العوامل المفاقمة والمخففة..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 focus:ring-2 focus:ring-medical-100 outline-none text-sm transition"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Optional Info Card: Vitals -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-8 h-8 rounded-lg bg-tealmed-50 text-tealmed-600 flex items-center justify-center"><i class="fa-solid fa-heart-pulse text-sm"></i></span>
+                                    <h3 class="font-bold text-slate-800 text-base">العلامات الحيوية</h3>
+                                </div>
+                                <span class="text-[11px] font-semibold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">اختياري</span>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">النبض (bpm)</label>
+                                    <input type="text" id="p-pulse" placeholder="75" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-tealmed-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">الضغط (mmHg)</label>
+                                    <input type="text" id="p-bp" placeholder="120/80" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-tealmed-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">الحرارة (°C)</label>
+                                    <input type="text" id="p-temp" placeholder="37.0" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-tealmed-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">التنفس (/د)</label>
+                                    <input type="text" id="p-resp" placeholder="16" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-tealmed-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">غلاسكو (GCS)</label>
+                                    <input type="text" id="p-gcs" placeholder="15/15" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-tealmed-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">مستوى الوعي</label>
+                                    <input type="text" id="p-consciousness" placeholder="واعٍ / متيقظ" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-tealmed-500 outline-none text-sm">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Optional Info Card: Clinical & Pharmacy -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-notes-medical text-sm"></i></span>
+                                    <h3 class="font-bold text-slate-800 text-base">البيانات السريرية والدوائية والمخبرية</h3>
+                                </div>
+                                <span class="text-[11px] font-semibold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">اختياري</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">أدوية المريض السابقة والحالية</label>
+                                    <textarea id="p-meds" rows="2" placeholder="اكتب أسماء الأدوية والجرعات (مثال: Metformin 500mg, Aspirin 81mg)..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 outline-none text-sm"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">التحاليل المخبرية</label>
+                                    <textarea id="p-labs" rows="2" placeholder="مثال: CBC, HbA1c: 8.2%, Creatinine: 1.1 mg/dL, ALT: 30..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 outline-none text-sm"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">المركب الكيميائي المجهول (للتنبؤ بالزمر الفعالة)</label>
+                                    <input type="text" id="p-compound" placeholder="الصيغة الكيميائية أو التركيب أو الوصف (مثال: C9H8O4 أو حمض الساليسيليك...)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">نسبة سكر الدم (mg/dL)</label>
+                                    <input type="text" id="p-glucose" placeholder="مثال: 145 صائم أو 210 عشوائي" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">الطبيب المشرف واختصاصه</label>
+                                    <input type="text" id="p-doctor" placeholder="مثال: د. سامر خالد - باطنية وقلب" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">تاريخ آخر زيارة للطبيب المشرف</label>
+                                    <input type="date" id="p-lastvisit" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 outline-none text-sm">
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Quick Launch AI Assistants -->
+                    <div class="bg-gradient-to-l from-medical-800 to-tealmed-800 rounded-2xl p-5 text-white shadow-lg">
+                        <h3 class="font-bold text-sm mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-tealmed-200"></i>
+                            الانتقال السريع لتحليل بيانات المريض الحالي:
+                        </h3>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <button onclick="navigateTo('gp')" class="bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl p-2.5 text-xs font-semibold transition flex items-center gap-2">
+                                <i class="fa-solid fa-user-doctor"></i> الطبيب العام
+                            </button>
+                            <button onclick="navigateTo('lab')" class="bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl p-2.5 text-xs font-semibold transition flex items-center gap-2">
+                                <i class="fa-solid fa-vials"></i> نتائج المخبر
+                            </button>
+                            <button onclick="navigateTo('interactions')" class="bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl p-2.5 text-xs font-semibold transition flex items-center gap-2">
+                                <i class="fa-solid fa-pills"></i> التداخلات الدوائية
+                            </button>
+                            <button onclick="navigateTo('chemistry')" class="bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl p-2.5 text-xs font-semibold transition flex items-center gap-2">
+                                <i class="fa-solid fa-flask-vial"></i> الزمر الفعالة
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== VIEW 2: PATIENT ARCHIVE ==================== -->
+                <section id="view-archive" class="hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">سجل المرضى المؤرشف</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1">ابحث عن أي مريض بالاسم الثلاثي لعرض بياناته السابقة وتحميلها فوراً للمتابعة.</p>
+                        </div>
+                        <div class="relative w-full sm:w-72">
+                            <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-3 text-slate-400 text-sm"></i>
+                            <input type="text" id="archive-search" oninput="renderArchiveList()" placeholder="ابحث باسم المريض الثلاثي..." class="w-full pr-10 pl-4 py-2 rounded-xl border border-slate-200 bg-white focus:border-medical-500 outline-none text-sm shadow-sm">
+                        </div>
+                    </div>
+
+                    <div id="archive-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Dynamically populated -->
+                    </div>
+                </section>
+
+                <!-- ==================== VIEW 3: MEDICAL CALCULATOR ==================== -->
+                <section id="view-calculator" class="hidden space-y-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator text-amber-600"></i>
+                            4. مساعد الآلة الحاسبة الطبية
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">حاسبات سريرية تفاعلية دقيقة لـ BMI، ومعدل الترشيح الكبيبي eGFR، ومقياس غلاسكو GCS، وجرعات الأطفال.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <!-- BMI Calculator -->
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                            <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center text-xs"><i class="fa-solid fa-weight-scale"></i></span>
+                                مؤشر كتلة الجسم (BMI)
+                            </h3>
+                            <div class="grid grid-cols-2 gap-3 mb-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">الوزن (كغ)</label>
+                                    <input type="number" id="calc-bmi-w" placeholder="70" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">الطول (سم)</label>
+                                    <input type="number" id="calc-bmi-h" placeholder="170" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                                </div>
+                            </div>
+                            <button onclick="calcBMI()" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">احسب BMI</button>
+                            <div id="res-bmi" class="mt-3 p-3 rounded-xl bg-slate-50 text-xs font-semibold text-slate-700 hidden"></div>
+                        </div>
+
+                        <!-- eGFR Calculator (CKD-EPI Simplified) -->
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                            <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs"><i class="fa-solid fa-kidneys"></i></span>
+                                معدل الترشيح الكبيبي (eGFR)
+                            </h3>
+                            <div class="grid grid-cols-3 gap-2 mb-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">الكرياتينين</label>
+                                    <input type="number" step="0.1" id="calc-egfr-cr" placeholder="1.0" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">العمر</label>
+                                    <input type="number" id="calc-egfr-age" placeholder="45" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">الجنس</label>
+                                    <select id="calc-egfr-sex" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                                        <option value="M">ذكر</option>
+                                        <option value="F">أنثى</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button onclick="calcEGFR()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">احسب eGFR</button>
+                            <div id="res-egfr" class="mt-3 p-3 rounded-xl bg-slate-50 text-xs font-semibold text-slate-700 hidden"></div>
+                        </div>
+
+                        <!-- Pediatric Dose Calculator -->
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                            <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-child"></i></span>
+                                حاسبة جرعات الأطفال (mg/kg)
+                            </h3>
+                            <div class="grid grid-cols-3 gap-2 mb-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">وزن الطفل (كغ)</label>
+                                    <input type="number" id="calc-ped-w" placeholder="15" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">الجرعة (mg/kg)</label>
+                                    <input type="number" step="0.1" id="calc-ped-dose" placeholder="10" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">التركيز (mg/5ml)</label>
+                                    <input type="number" id="calc-ped-conc" placeholder="125" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm">
+                                </div>
+                            </div>
+                            <button onclick="calcPed()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">احسب الجرعة</button>
+                            <div id="res-ped" class="mt-3 p-3 rounded-xl bg-slate-50 text-xs font-semibold text-slate-700 hidden"></div>
+                        </div>
+
+                        <!-- GCS Calculator -->
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                            <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-xs"><i class="fa-solid fa-brain"></i></span>
+                                مقياس غلاسكو للوعي (GCS)
+                            </h3>
+                            <div class="space-y-2 mb-3">
+                                <select id="calc-gcs-e" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                                    <option value="4">فتح العينين: تلقائي (4)</option>
+                                    <option value="3">فتح العينين: عند النداء (3)</option>
+                                    <option value="2">فتح العينين: عند الألم (2)</option>
+                                    <option value="1">فتح العينين: لا استجابة (1)</option>
+                                </select>
+                                <select id="calc-gcs-v" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                                    <option value="5">الاستجابة الكلامية: متيقظ ومتوجه (5)</option>
+                                    <option value="4">الاستجابة الكلامية: مشوش (4)</option>
+                                    <option value="3">الاستجابة الكلامية: كلمات غير مفهومة (3)</option>
+                                    <option value="2">الاستجابة الكلامية: أصوات غير واضحة (2)</option>
+                                    <option value="1">الاستجابة الكلامية: لا استجابة (1)</option>
+                                </select>
+                                <select id="calc-gcs-m" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                                    <option value="6">الاستجابة الحركية: ينفذ الأوامر (6)</option>
+                                    <option value="5">الاستجابة الحركية: يحدد مكان الألم (5)</option>
+                                    <option value="4">الاستجابة الحركية: سحب طبيعي للألم (4)</option>
+                                    <option value="3">الاستجابة الحركية: ثني غير طبيعي (3)</option>
+                                    <option value="2">الاستجابة الحركية: بسط غير طبيعي (2)</option>
+                                    <option value="1">الاستجابة الحركية: لا استجابة (1)</option>
+                                </select>
+                            </div>
+                            <button onclick="calcGCS()" class="w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">احسب GCS</button>
+                            <div id="res-gcs" class="mt-3 p-3 rounded-xl bg-slate-50 text-xs font-semibold text-slate-700 hidden"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== VIEW 4: AI ASSISTANT PANEL (Shared for 7 AI modules) ==================== -->
+                <section id="view-ai" class="hidden space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <div id="ai-icon-box" class="w-12 h-12 rounded-2xl bg-medical-100 text-medical-700 flex items-center justify-center text-xl">
+                                    <i id="ai-icon" class="fa-solid fa-user-doctor"></i>
+                                </div>
+                                <div>
+                                    <h2 id="ai-title" class="text-lg sm:text-xl font-extrabold text-slate-900">مساعد الطبيب العام</h2>
+                                    <p id="ai-subtitle" class="text-xs text-slate-500">تحليل الأعراض والتاريخ المرضي واقتراح التشخيص التفريقي</p>
+                                </div>
+                            </div>
+                            <button onclick="runCurrentAIModule()" id="btn-run-ai" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-medical-600 to-tealmed-600 hover:from-medical-700 hover:to-tealmed-700 text-white text-xs font-bold shadow-md shadow-medical-500/20 flex items-center justify-center gap-2 transition">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>تشغيل التحليل الذكي الآن</span>
+                            </button>
+                        </div>
+
+                        <!-- Optional Custom Question -->
+                        <div class="mt-4">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">سؤال أو توجيه إضافي للمساعد (اختياري)</label>
+                            <input type="text" id="ai-custom-prompt" placeholder="مثال: ركز على الاحتمالات القلبية، أو اذكر البدائل الآمنة لمرضى القصور الكلوي..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-medical-500 outline-none text-sm">
+                        </div>
+
+                        <!-- Reference Badge -->
+                        <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                            <span class="font-bold text-slate-700"><i class="fa-solid fa-shield-halved text-tealmed-600 ml-1"></i>المراجع المعتمدة:</span>
+                            <span class="bg-slate-100 px-2 py-0.5 rounded-md font-semibold">Medsafe AI</span>
+                            <span class="bg-slate-100 px-2 py-0.5 rounded-md font-semibold">WHO</span>
+                            <span class="bg-slate-100 px-2 py-0.5 rounded-md font-semibold">UpToDate</span>
+                            <span class="bg-slate-100 px-2 py-0.5 rounded-md font-semibold">PubMed</span>
+                            <span class="bg-slate-100 px-2 py-0.5 rounded-md font-semibold">FDA</span>
+                        </div>
+                    </div>
+
+                    <!-- Output Area -->
+                    <div id="ai-output-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 min-h-[260px]">
+                        <div id="ai-placeholder" class="text-center py-12 text-slate-400">
+                            <i class="fa-solid fa-microchip text-4xl mb-3 text-slate-200"></i>
+                            <p class="text-sm font-semibold text-slate-500">اضغط على زر "تشغيل التحليل الذكي الآن"</p>
+                            <p class="text-xs mt-1">سيتم قراءة بيانات المريض المدخلة في ملف المريض وتقديم تقرير طبي وصيدلاني شامل.</p>
+                        </div>
+
+                        <div id="ai-loading" class="hidden text-center py-12">
+                            <div class="w-12 h-12 border-4 border-medical-200 border-t-medical-600 rounded-full animate-spin mx-auto mb-4"></div>
+                            <p class="text-sm font-bold text-medical-800 loader-pulse">جاري تحليل البيانات السريرية ومراجعة المصادر الطبية...</p>
+                            <p class="text-xs text-slate-400 mt-1">MOA - AUST Clinical Engine</p>
+                        </div>
+
+                        <div id="ai-result" class="hidden prose-ar text-sm text-slate-700"></div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== FIREBASE & APP LOGIC ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            signInWithEmailAndPassword, 
+            createUserWithEmailAndPassword, 
+            signInAnonymously,
+            signInWithCustomToken,
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            addDoc, 
+            onSnapshot, 
+            deleteDoc, 
+            doc 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Environment Config (Safe Fallback)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'moa-aust-default';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : null;
+
+        let app, auth, db;
+        let currentUser = null;
+        let authMode = 'login';
+        let archivedPatients = [];
+        let currentAIModule = 'gp';
+        let unsubscribeArchive = null;
+
+        // Initialize Firebase if config is available
+        if (firebaseConfig) {
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Priority to Custom Token if provided
+                (async () => {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        try {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } catch (e) {
+                            console.warn("Custom token login failed, waiting for user login.");
+                        }
+                    }
+                })();
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        showAppScreen(user.email || 'دكتور (وضع زائر)');
+                        subscribeToArchive(user.uid);
+                    } else {
+                        showAuthScreen();
+                    }
+                });
+            } catch (err) {
+                console.error("Firebase init error:", err);
+            }
+        }
+
+        // UI Helpers
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-tealmed-600 text-white',
+                error: 'bg-red-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-medical-700 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 transition transform duration-300 ${colors[type] || colors.info}`;
+            el.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-circle-xmark' : 'fa-circle-info'}"></i><span>${message}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        };
+
+        window.customConfirm = function(title, message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+                modal.classList.remove('hidden');
+
+                const onOk = () => { cleanup(); resolve(true); };
+                const onCancel = () => { cleanup(); resolve(false); };
+                const cleanup = () => {
+                    modal.classList.add('hidden');
+                    document.getElementById('confirm-ok').removeEventListener('click', onOk);
+                    document.getElementById('confirm-cancel').removeEventListener('click', onCancel);
+                };
+                document.getElementById('confirm-ok').addEventListener('click', onOk);
+                document.getElementById('confirm-cancel').addEventListener('click', onCancel);
+            });
+        };
+
+        // Auth UI Logic
+        window.switchAuthTab = function(mode) {
+            authMode = mode;
+            const tabLogin = document.getElementById('tab-login');
+            const tabReg = document.getElementById('tab-register');
+            const btn = document.getElementById('auth-submit-btn');
+            document.getElementById('auth-error').classList.add('hidden');
+
+            if (mode === 'login') {
+                tabLogin.className = "flex-1 py-3.5 text-sm font-bold text-medical-700 border-b-2 border-medical-600 bg-medical-50/40 transition";
+                tabReg.className = "flex-1 py-3.5 text-sm font-semibold text-slate-500 hover:text-slate-700 transition";
+                btn.innerHTML = '<span>دخول إلى المنصة</span><i class="fa-solid fa-arrow-left"></i>';
+            } else {
+                tabReg.className = "flex-1 py-3.5 text-sm font-bold text-medical-700 border-b-2 border-medical-600 bg-medical-50/40 transition";
+                tabLogin.className = "flex-1 py-3.5 text-sm font-semibold text-slate-500 hover:text-slate-700 transition";
+                btn.innerHTML = '<span>إنشاء حساب جديد</span><i class="fa-solid fa-user-plus"></i>';
+            }
+        };
+
+        window.handleAuthSubmit = async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+            const errEl = document.getElementById('auth-error');
+            errEl.classList.add('hidden');
+
+            if (!auth) {
+                showToast('تم الدخول في الوضع المحلي التجريبي', 'info');
+                showAppScreen(email);
+                return;
+            }
+
+            try {
+                if (authMode === 'login') {
+                    await signInWithEmailAndPassword(auth, email, password);
+                } else {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                    showToast('تم إنشاء الحساب بنجاح!', 'success');
+                }
+            } catch (error) {
+                errEl.textContent = "تعذر تسجيل الدخول: يرجى التأكد من البريد الإلكتروني وكلمة المرور (6 أحرف على الأقل).";
+                errEl.classList.remove('hidden');
+            }
+        };
+
+        window.loginAnonymouslyDemo = async function() {
+            if (!auth) {
+                showAppScreen('دكتور (وضع زائر)');
+                return;
+            }
+            try {
+                await signInAnonymously(auth);
+            } catch (e) {
+                showToast('تعذر الدخول التجريبي', 'error');
+            }
+        };
+
+        window.handleLogout = async function() {
+            const ok = await customConfirm('تسجيل الخروج', 'هل أنت متأكد من رغبتك في تسجيل الخروج من منصة MOA - AUST؟');
+            if (!ok) return;
+            if (unsubscribeArchive) unsubscribeArchive();
+            if (auth) await signOut(auth);
+            showAuthScreen();
+        };
+
+        function showAppScreen(email) {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            document.getElementById('user-display-email').textContent = email;
+        }
+
+        function showAuthScreen() {
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+        }
+
+        window.toggleSidebar = function() {
+            const sb = document.getElementById('sidebar');
+            const ov = document.getElementById('sidebar-overlay');
+            sb.classList.toggle('translate-x-full');
+            ov.classList.toggle('hidden');
+        };
+
+        // Firestore Archive Sync
+        function subscribeToArchive(uid) {
+            if (!db || !uid) return;
+            if (unsubscribeArchive) unsubscribeArchive();
+            const colRef = collection(db, 'artifacts', appId, 'users', uid, 'patients');
+            unsubscribeArchive = onSnapshot(colRef, (snapshot) => {
+                archivedPatients = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                archivedPatients.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                renderArchiveList();
+            }, (err) => {
+                console.error("Archive sync error:", err);
+            });
+        }
+
+        // Collect Patient Data from Form
+        function getPatientData() {
+            return {
+                name: document.getElementById('p-name').value.trim(),
+                age: document.getElementById('p-age').value.trim(),
+                gender: document.getElementById('p-gender').value,
+                history: document.getElementById('p-history').value.trim(),
+                symptoms: document.getElementById('p-symptoms').value.trim(),
+                vitals: {
+                    pulse: document.getElementById('p-pulse').value.trim(),
+                    bp: document.getElementById('p-bp').value.trim(),
+                    temp: document.getElementById('p-temp').value.trim(),
+                    resp: document.getElementById('p-resp').value.trim(),
+                    gcs: document.getElementById('p-gcs').value.trim(),
+                    consciousness: document.getElementById('p-consciousness').value.trim(),
+                },
+                meds: document.getElementById('p-meds').value.trim(),
+                labs: document.getElementById('p-labs').value.trim(),
+                compound: document.getElementById('p-compound').value.trim(),
+                glucose: document.getElementById('p-glucose').value.trim(),
+                doctor: document.getElementById('p-doctor').value.trim(),
+                lastVisit: document.getElementById('p-lastvisit').value,
+                createdAt: Date.now()
+            };
+        }
+
+        function updateActiveBadge() {
+            const name = document.getElementById('p-name').value.trim();
+            const age = document.getElementById('p-age').value.trim();
+            const badge = document.getElementById('sidebar-patient-badge');
+            if (name) {
+                badge.classList.remove('hidden');
+                document.getElementById('badge-patient-name').textContent = name;
+                document.getElementById('badge-patient-age').textContent = age ? `${age} سنة` : '';
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+        document.getElementById('p-name').addEventListener('input', updateActiveBadge);
+        document.getElementById('p-age').addEventListener('input', updateActiveBadge);
+
+        window.savePatientToArchive = async function() {
+            const data = getPatientData();
+            if (!data.name || !data.age || !data.history || !data.symptoms) {
+                showToast('يرجى تعبئة جميع الحقول المطلوبة (*) قبل الحفظ', 'warning');
+                return;
+            }
+            updateActiveBadge();
+
+            if (db && currentUser) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'patients');
+                    await addDoc(colRef, data);
+                    showToast('تم حفظ وأرشفة ملف المريض بنجاح!', 'success');
+                } catch (e) {
+                    console.error(e);
+                    showToast('حدث خطأ أثناء الحفظ في قاعدة البيانات', 'error');
+                }
+            } else {
+                archivedPatients.unshift({ id: 'local-' + Date.now(), ...data });
+                renderArchiveList();
+                showToast('تم حفظ الملف محلياً بنجاح', 'success');
+            }
+        };
+
+        window.clearPatientForm = function() {
+            document.getElementById('patient-form').reset();
+            updateActiveBadge();
+            showToast('تم تفريغ النموذج لإدخال مريض جديد', 'info');
+        };
+
+        window.loadPatient = function(id) {
+            const p = archivedPatients.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById('p-name').value = p.name || '';
+            document.getElementById('p-age').value = p.age || '';
+            document.getElementById('p-gender').value = p.gender || 'ذكر';
+            document.getElementById('p-history').value = p.history || '';
+            document.getElementById('p-symptoms').value = p.symptoms || '';
+            document.getElementById('p-pulse').value = p.vitals?.pulse || '';
+            document.getElementById('p-bp').value = p.vitals?.bp || '';
+            document.getElementById('p-temp').value = p.vitals?.temp || '';
+            document.getElementById('p-resp').value = p.vitals?.resp || '';
+            document.getElementById('p-gcs').value = p.vitals?.gcs || '';
+            document.getElementById('p-consciousness').value = p.vitals?.consciousness || '';
+            document.getElementById('p-meds').value = p.meds || '';
+            document.getElementById('p-labs').value = p.labs || '';
+            document.getElementById('p-compound').value = p.compound || '';
+            document.getElementById('p-glucose').value = p.glucose || '';
+            document.getElementById('p-doctor').value = p.doctor || '';
+            document.getElementById('p-lastvisit').value = p.lastVisit || '';
+            updateActiveBadge();
+            navigateTo('intake');
+            showToast(`تم تحميل ملف المريض: ${p.name}`, 'success');
+        };
+
+        window.deletePatient = async function(id) {
+            const ok = await customConfirm('حذف سجل مريض', 'هل أنت متأكد من حذف هذا الملف من الأرشيف نهائياً؟');
+            if (!ok) return;
+            if (db && currentUser && !id.startsWith('local-')) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'patients', id));
+                    showToast('تم حذف الملف من الأرشيف', 'success');
+                } catch (e) {
+                    showToast('تعذر الحذف', 'error');
+                }
+            } else {
+                archivedPatients = archivedPatients.filter(p => p.id !== id);
+                renderArchiveList();
+                showToast('تم حذف الملف محلياً', 'success');
+            }
+        };
+
+        window.renderArchiveList = function() {
+            const container = document.getElementById('archive-list');
+            const q = document.getElementById('archive-search').value.trim().toLowerCase();
+            const filtered = archivedPatients.filter(p => (p.name || '').toLowerCase().includes(q));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-400">
+                        <i class="fa-solid fa-folder-open text-4xl mb-2 text-slate-200"></i>
+                        <p class="text-sm font-semibold">لا توجد ملفات مؤرشفة مطابقة للبحث</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(p => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-sm">${p.name}</h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5">${p.age} سنة • ${p.gender} ${p.lastVisit ? `• آخر زيارة: ${p.lastVisit}` : ''}</p>
+                            </div>
+                            <span class="text-[10px] font-bold bg-medical-50 text-medical-700 px-2 py-0.5 rounded-full border border-medical-100">مؤرشف</span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-2 line-clamp-2"><strong>الأعراض:</strong> ${p.symptoms}</p>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                        <button onclick="deletePatient('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                        <button onclick="loadPatient('${p.id}')" class="px-4 py-1.5 rounded-lg bg-medical-600 hover:bg-medical-700 text-white text-xs font-bold transition">
+                            فتح الملف والمتابعة
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        // AI Modules Config
+        const AI_MODULES = {
+            gp: {
+                title: '1. مساعد الذكاء الاصطناعي للطبيب العام',
+                subtitle: 'تحليل الأعراض والعلامات والتاريخ المرضي واقتراح التشخيص التفريقي والخطوات التالية',
+                icon: 'fa-user-doctor',
+                color: 'bg-sky-100 text-sky-700',
+                role: 'أنت طبيب عام واستشاري باطنية خبير في منصة MOA - AUST. قدم تحليلاً سريرياً منظماً يشمل: التقييم الأولي، التشخيص التفريقي مرتباً حسب الأهمية، علامات الخطر (Red Flags)، الفحوصات المقترحة، وخطة التدبير الأولية.'
+            },
+            lab: {
+                title: '2. مساعد نتائج المخبر',
+                subtitle: 'تفسير التحاليل المخبرية المدخلة وتوضيح القيم الطبيعية وغير الطبيعية ودلالاتها السريرية',
+                icon: 'fa-vials',
+                color: 'bg-indigo-100 text-indigo-700',
+                role: 'أنت أخصائي طب مخبري وتحاليل سريرية. قم بتفسير التحاليل المخبرية المرفقة في جدول واضح يبين القيمة والمدى الطبيعي والتفسير والدلالة السريرية المحتملة مع توصيات المتابعة.'
+            },
+            interactions: {
+                title: '3. مساعد التفاعلات الدوائية (التداخلات)',
+                subtitle: 'فحص أدوية المريض السابقة للكشف عن التداخلات الدوائية المحتملة وشدتها والتحذيرات',
+                icon: 'fa-pills',
+                color: 'bg-rose-100 text-rose-700',
+                role: 'أنت صيدلي سريري خبير بالاعتماد على Medsafe AI و FDA و Lexicomp. افحص جميع أدوية المريض المذكورة وحدد التداخلات الدوائية (Drug-Drug / Drug-Disease Interactions) ودرجة خطورتها وآليتها والبدائل الآمنة.'
+            },
+            guidelines: {
+                title: '5. مساعد الإرشادات السريرية',
+                subtitle: 'عرض الإرشادات والبروتوكولات العلاجية المحدثة بناءً على الحالة المرضية',
+                icon: 'fa-book-medical',
+                color: 'bg-emerald-100 text-emerald-700',
+                role: 'أنت خبير إرشادات سريرية وبروتوكولات عالمية (WHO, UpToDate, AHA, ADA). اعرض أحدث البروتوكولات العلاجية والخط الأول والثاني للعلاج بناءً على حالة المريض.'
+            },
+            chronic: {
+                title: '6. مساعد إدارة الأمراض المزمنة',
+                subtitle: 'خطط متابعة ونصائح لإدارة الأمراض المزمنة المذكورة في التاريخ المرضي',
+                icon: 'fa-heart-pulse',
+                color: 'bg-pink-100 text-pink-700',
+                role: 'أنت أخصائي إدارة الأمراض المزمنة وطب الأسرة. ضع خطة متابعة طويلة الأمد، تعديلات نمط الحياة، جدول المراجعات والفحوصات الدورية، ونصائح الوقاية من المضاعفات.'
+            },
+            glucose: {
+                title: '7. مساعد التحكم في نسبة السكر في الدم',
+                subtitle: 'تقييم قراءة سكر الدم وتقديم توصيات غذائية ودوائية للمتابعة',
+                icon: 'fa-droplet',
+                color: 'bg-red-100 text-red-600',
+                role: 'أنت أخصائي غدد صم وسكري. قيّم قراءة سكر الدم المدخلة مقارنة بالأهداف العالمية (ADA)، وقدم توصيات غذائية عملية وإرشادات حول ضبط الجرعات والمراقبة الذاتية.'
+            },
+            chemistry: {
+                title: '8. مساعد التنبؤ بالزمر الفعالة في مركب مجهول',
+                subtitle: 'تحليل الصيغة أو الوصف الكيميائي والتنبؤ بالمجموعات الوظيفية والخصائص الدوائية',
+                icon: 'fa-flask-vial',
+                color: 'bg-teal-100 text-teal-700',
+                role: 'أنت أستاذ في الكيمياء الصيدلانية والعضوية. حلل المركب الكيميائي المجهول المدخل، وتنبأ بالزمر الفعالة (Functional Groups) المحتملة، الخصائص الفيزيوكيميائية (الذوبانية، القطبية)، والتأثير الدوائي والسمي المحتمل.'
+            }
+        };
+
+        // Navigation
+        window.navigateTo = function(view) {
+            // Update Sidebar active states
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.nav === view) {
+                    btn.className = "nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-right transition bg-medical-50 text-medical-700";
+                } else {
+                    btn.className = "nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 text-right transition";
+                }
+            });
+
+            // Hide all sections
+            document.getElementById('view-intake').classList.add('hidden');
+            document.getElementById('view-archive').classList.add('hidden');
+            document.getElementById('view-calculator').classList.add('hidden');
+            document.getElementById('view-ai').classList.add('hidden');
+
+            if (view === 'intake') {
+                document.getElementById('view-intake').classList.remove('hidden');
+            } else if (view === 'archive') {
+                document.getElementById('view-archive').classList.remove('hidden');
+                renderArchiveList();
+            } else if (view === 'calculator') {
+                document.getElementById('view-calculator').classList.remove('hidden');
+            } else if (AI_MODULES[view]) {
+                currentAIModule = view;
+                const mod = AI_MODULES[view];
+                document.getElementById('ai-title').textContent = mod.title;
+                document.getElementById('ai-subtitle').textContent = mod.subtitle;
+                document.getElementById('ai-icon').className = `fa-solid ${mod.icon}`;
+                document.getElementById('ai-icon-box').className = `w-12 h-12 rounded-2xl flex items-center justify-center text-xl ${mod.color}`;
+                document.getElementById('ai-placeholder').classList.remove('hidden');
+                document.getElementById('ai-result').classList.add('hidden');
+                document.getElementById('ai-loading').classList.add('hidden');
+                document.getElementById('view-ai').classList.remove('hidden');
+            }
+
+            // Close sidebar on mobile
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('translate-x-full');
+                document.getElementById('sidebar-overlay').classList.add('hidden');
+            }
+        };
+
+        // Call Gemini API
+        window.runCurrentAIModule = async function() {
+            const mod = AI_MODULES[currentAIModule];
+            const p = getPatientData();
+            const customQ = document.getElementById('ai-custom-prompt').value.trim();
+
+            document.getElementById('ai-placeholder').classList.add('hidden');
+            document.getElementById('ai-result').classList.add('hidden');
+            document.getElementById('ai-loading').classList.remove('hidden');
+            document.getElementById('btn-run-ai').disabled = true;
+
+            const patientContext = `
+بيانات المريض الحالية:
+- الاسم: ${p.name || 'غير محدد'}
+- العمر: ${p.age || 'غير محدد'}
+- الجنس: ${p.gender || 'غير محدد'}
+- التاريخ المرضي: ${p.history || 'غير محدد'}
+- الأعراض والعلامات: ${p.symptoms || 'غير محدد'}
+- العلامات الحيوية: النبض ${p.vitals.pulse || '-'}, الضغط ${p.vitals.bp || '-'}, الحرارة ${p.vitals.temp || '-'}, التنفس ${p.vitals.resp || '-'}, غلاسكو ${p.vitals.gcs || '-'}, الوعي ${p.vitals.consciousness || '-'}
+- الأدوية السابقة: ${p.meds || 'لا يوجد / غير محدد'}
+- التحاليل المخبرية: ${p.labs || 'لا يوجد / غير محدد'}
+- المركب الكيميائي المجهول: ${p.compound || 'غير محدد'}
+- نسبة سكر الدم: ${p.glucose || 'غير محدد'}
+- الطبيب المشرف: ${p.doctor || 'غير محدد'}
+- آخر زيارة: ${p.lastVisit || 'غير محدد'}
+${customQ ? `\nسؤال/توجيه إضافي من الطبيب: ${customQ}` : ''}
+            `.trim();
+
+            const systemPrompt = `${mod.role}
+أجب باللغة العربية الطبية الواضحة والمنسقة باستخدام Markdown (عناوين، نقاط، جداول عند الحاجة).
+اذكر المراجع الموثوقة (مثل Medsafe AI, WHO, UpToDate, PubMed, FDA).
+أضف في النهاية ملاحظة قصيرة بأن القرار النهائي يعود للطبيب المباشر.`;
+
+            try {
+                const apiKey = ""; // Canvas runtime supplies the key automatically
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: patientContext }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error('API Error');
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text || 'لم يتم استلام رد، يرجى المحاولة مجدداً.';
+
+                document.getElementById('ai-result').innerHTML = marked.parse(text);
+                document.getElementById('ai-loading').classList.add('hidden');
+                document.getElementById('ai-result').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                document.getElementById('ai-loading').classList.add('hidden');
+                document.getElementById('ai-result').innerHTML = `<div class="p-4 rounded-xl bg-red-50 text-red-700 text-xs font-bold">تعذر الاتصال بخدمة الذكاء الاصطناعي حالياً. يرجى المحاولة مرة أخرى بعد قليل.</div>`;
+                document.getElementById('ai-result').classList.remove('hidden');
+            } finally {
+                document.getElementById('btn-run-ai').disabled = false;
+            }
+        };
+
+        // Medical Calculators
+        window.calcBMI = function() {
+            const w = parseFloat(document.getElementById('calc-bmi-w').value);
+            const h = parseFloat(document.getElementById('calc-bmi-h').value) / 100;
+            const res = document.getElementById('res-bmi');
+            if (!w || !h) return;
+            const bmi = (w / (h * h)).toFixed(1);
+            let cat = 'وزن طبيعي';
+            if (bmi < 18.5) cat = 'نقص في الوزن';
+            else if (bmi >= 25 && bmi < 30) cat = 'زيادة في الوزن';
+            else if (bmi >= 30) cat = 'سمنة';
+            res.innerHTML = `النتيجة: <strong class="text-sky-700">${bmi} kg/m²</strong> — التصنيف: <strong>${cat}</strong>`;
+            res.classList.remove('hidden');
+        };
+
+        window.calcEGFR = function() {
+            const cr = parseFloat(document.getElementById('calc-egfr-cr').value);
+            const age = parseFloat(document.getElementById('calc-egfr-age').value);
+            const sex = document.getElementById('calc-egfr-sex').value;
+            const res = document.getElementById('res-egfr');
+            if (!cr || !age) return;
+            const k = sex === 'F' ? 0.7 : 0.9;
+            const a = sex === 'F' ? -0.241 : -0.302;
+            const mult = sex === 'F' ? 1.012 : 1;
+            const egfr = Math.round(142 * Math.pow(Math.min(cr / k, 1), a) * Math.pow(Math.max(cr / k, 1), -1.2) * Math.pow(0.9938, age) * mult);
+            res.innerHTML = `eGFR التقديري (CKD-EPI): <strong class="text-indigo-700">${egfr} mL/min/1.73m²</strong>`;
+            res.classList.remove('hidden');
+        };
+
+        window.calcPed = function() {
+            const w = parseFloat(document.getElementById('calc-ped-w').value);
+            const d = parseFloat(document.getElementById('calc-ped-dose').value);
+            const c = parseFloat(document.getElementById('calc-ped-conc').value);
+            const res = document.getElementById('res-ped');
+            if (!w || !d || !c) return;
+            const mg = (w * d).toFixed(1);
+            const ml = ((mg / c) * 5).toFixed(1);
+            res.innerHTML = `الجرعة: <strong class="text-emerald-700">${mg} mg</strong> • ما يعادل: <strong class="text-emerald-700">${ml} ml</strong>`;
+            res.classList.remove('hidden');
+        };
+
+        window.calcGCS = function() {
+            const e = parseInt(document.getElementById('calc-gcs-e').value);
+            const v = parseInt(document.getElementById('calc-gcs-v').value);
+            const m = parseInt(document.getElementById('calc-gcs-m').value);
+            const total = e + v + m;
+            let sev = 'طبيعي / إصابة خفيفة';
+            if (total <= 8) sev = 'غيبوبة / إصابة شديدة (خطر)';
+            else if (total <= 12) sev = 'إصابة متوسطة';
+            const res = document.getElementById('res-gcs');
+            res.innerHTML = `المجموع: <strong class="text-rose-700">${total} / 15</strong> — التقييم: <strong>${sev}</strong>`;
+            res.classList.remove('hidden');
+        };
+    </script>
+</body>
+</html>
