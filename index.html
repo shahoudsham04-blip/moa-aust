@@ -1132,7 +1132,7 @@ ${customQ ? `\nسؤال/توجيه إضافي من الطبيب: ${customQ}` : '
 
             try {
                 const apiKey = ""; // Canvas runtime supplies the key automatically
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash generateContent?key=${apiKey}`;
 
                 const payload = {
                     contents: [{ parts: [{ text: patientContext }] }],
