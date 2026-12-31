@@ -1130,32 +1130,37 @@ ${customQ ? `\nسؤال/توجيه إضافي من الطبيب: ${customQ}` : '
 اذكر المراجع الموثوقة (مثل Medsafe AI, WHO, UpToDate, PubMed, FDA).
 أضف في النهاية ملاحظة قصيرة بأن القرار النهائي يعود للطبيب المباشر.`;
 
-            try {
-            const apiKey = (sessionStorage.getItem("moa_gemini_api_key") || "").trim();
-        const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+          try {
+  const apiKey = (sessionStorage.getItem("moa_groq_api_key") || "").trim();
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: patientContext }
+      ]
+    })
+  });
 
-        const payload = {
-            contents: [{ parts: [{ text: patientContext }] }],
-            systemInstruction: { parts: [{ text: systemPrompt }] }
-        };
+  if (!response.ok) throw new Error(await response.text());
+  const result = await response.json();
+  const text = result.choices?.[0]?.message?.content || "لم يتم استلام رد.";
 
-        const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': apiKey
-            },
-            body: JSON.stringify(payload)
-        });
-
-if (!response.ok) { const errBody = await response.text(); throw new Error(errBody || 'API Error'); }
-                const result = await response.json();
-                const text = result.candidates?.[0]?.content?.parts?.[0]?.text || 'لم يتم استلام رد، يرجى المحاولة مجدداً.';
-
-                document.getElementById('ai-result').innerHTML = marked.parse(text);
-                document.getElementById('ai-loading').classList.add('hidden');
-                document.getElementById('ai-result').classList.remove('hidden');
-            } catch (err) {
+  document.getElementById("ai-result").innerHTML = marked.parse(text);
+  document.getElementById("ai-loading").classList.add("hidden");
+  document.getElementById("ai-result").classList.remove("hidden");
+} catch (err) {
+  console.error(err);
+  document.getElementById("ai-loading").classList.add("hidden");
+  document.getElementById("ai-result").innerHTML = `<div class="p-4 rounded-xl bg-red-50 text-red-700 text-xs font-bold">${err.message}</div>`;
+  document.getElementById("ai-result").classList.remove("hidden");
+}
+             catch (err) {
                 console.error(err);
                 document.getElementById('ai-loading').classList.add('hidden');
                 document.getElementById('ai-result').innerHTML = `<div class="p-4 rounded-xl bg-red-50 text-red-700 text-xs font-bold">تعذر الاتصال بخدمة الذكاء الاصطناعي حالياً. يرجى المحاولة مرة أخرى بعد قليل.</div>`;
