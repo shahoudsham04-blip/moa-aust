@@ -1131,19 +1131,22 @@ ${customQ ? `\nسؤال/توجيه إضافي من الطبيب: ${customQ}` : '
 أضف في النهاية ملاحظة قصيرة بأن القرار النهائي يعود للطبيب المباشر.`;
 
             try {
-                const apiKey = (sessionStorage.getItem("moa_gemini_api_key") || "").trim();
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const apiKey = (sessionStorage.getItem("moa_gemini_api_key") || "").trim();
+        const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
-                const payload = {
-                    contents: [{ parts: [{ text: patientContext }] }],
-                    systemInstruction: { parts: [{ text: systemPrompt }] }
-                };
+        const payload = {
+            contents: [{ parts: [{ text: patientContext }] }],
+            systemInstruction: { parts: [{ text: systemPrompt }] }
+        };
 
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
+        const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
+            },
+            body: JSON.stringify(payload)
+        });
 
                 if (!response.ok) throw new Error('API Error');
                 const result = await response.json();
