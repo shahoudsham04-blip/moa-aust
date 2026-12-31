@@ -1148,7 +1148,7 @@ ${customQ ? `\nسؤال/توجيه إضافي من الطبيب: ${customQ}` : '
             body: JSON.stringify(payload)
         });
 
-                if (!response.ok) throw new Error('API Error');
+if (!response.ok) { const errBody = await response.text(); throw new Error(errBody || 'API Error'); }
                 const result = await response.json();
                 const text = result.candidates?.[0]?.content?.parts?.[0]?.text || 'لم يتم استلام رد، يرجى المحاولة مجدداً.';
 
